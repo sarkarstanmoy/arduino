@@ -1,28 +1,95 @@
-# L293d and Esp32 wiring
+# Arduino Projects
 
-Wiring
+A collection of Arduino and ESP32 sketches for motor control and OLED animation.
 
-L293D pinout (the notch or dot marks the end with pins 1 and 16):
+## Projects
 
-          ┌───U───┐
- EN1,2  1 │       │ 16  VCC1 (logic 5V)
-   IN1  2 │       │ 15  IN4
-  OUT1  3 │       │ 14  OUT4
-   GND  4 │ L293D │ 13  GND
-   GND  5 │       │ 12  GND
-  OUT2  6 │       │ 11  OUT3
-   IN2  7 │       │ 10  IN3
-  VCC2  8 │       │  9  EN3,4
-          └───────┘
-L293D pin	Connect to
-1 (EN1,2)	ESP32-C3 GPIO3
-2 (IN1)	GPIO4
-7 (IN2)	GPIO5
-9 (EN3,4)	GPIO6
-10 (IN3)	GPIO7
-15 (IN4)	GPIO10
-3 and 6 (OUT1, OUT2)	Motor A's two wires
-11 and 14 (OUT3, OUT4)	Motor B's two wires
-16 (VCC1)	ESP32-C3 5V pin (power comes from USB)
-8 (VCC2)	Motor battery + (4.5–36 V, e.g. 4×AA or a 2S Li-ion pack)
-4, 5, 12, 13	GND: battery − and ESP32 GND tied together
+| Project | Board | Description |
+|---|---|---|
+| [OLED Horse](./OLEDHorse/) | Arduino | Plays a galloping-horse animation on a 128 x 64 I2C SSD1306 OLED |
+| [ESP32-C3 Motor Control](./moto-l293d/) | ESP32-C3 | Controls two DC motors through an L293D and provides a mobile-friendly Wi-Fi control page |
+
+## L293D and ESP32-C3 wiring
+
+### L293D pinout
+
+```text
+           L293D
+        ┌─────────┐
+  EN1/2 │ 1     16 │ VCC1
+    IN1 │ 2     15 │ IN4
+   OUT1 │ 3     14 │ OUT4
+    GND │ 4     13 │ GND
+    GND │ 5     12 │ GND
+   OUT2 │ 6     11 │ OUT3
+    IN2 │ 7     10 │ IN3
+   VCC2 │ 8      9 │ EN3/4
+        └─────────┘
+```
+
+### Pin connections
+
+| L293D pin | ESP32-C3 or motor connection |
+|---:|---|
+| 1 - EN1,2 | GPIO 3 |
+| 2 - IN1 | GPIO 4 |
+| 7 - IN2 | GPIO 5 |
+| 9 - EN3,4 | GPIO 6 |
+| 10 - IN3 | GPIO 7 |
+| 15 - IN4 | GPIO 10 |
+| 3 and 6 - OUT1, OUT2 | Motor A two wires |
+| 11 and 14 - OUT3, OUT4 | Motor B two wires |
+| 16 - VCC1 | ESP32-C3 5 V pin |
+| 8 - VCC2 | Motor power positive, 4.5-36 V |
+| 4, 5, 12, 13 - GND | Join ESP32 GND and motor battery negative |
+
+> **Warning:** Never connect motor power directly to the ESP32-C3 pins. Connect all grounds together, and use a motor supply rated for the motors.
+
+## Wi-Fi motor control
+
+The sketch in [moto-l293d](./moto-l293d/) includes two operating modes:
+
+### Access point mode
+
+This is the default:
+
+```cpp
+const bool USE_ACCESS_POINT = true;
+```
+
+1. Upload `sketch_nov29a.ino` to an ESP32-C3 with the Arduino-ESP32 core 3.x.
+2. Connect a phone or computer to the **L293D-Motor** Wi-Fi network.
+3. Enter the password **motor1234**, then open [http://192.168.4.1](http://192.168.4.1).
+
+Change `AP_SSID` and `AP_PASS` in the sketch before upload if needed.
+
+### Existing Wi-Fi mode
+
+Set `USE_ACCESS_POINT` to `false`, then replace `HOME_SSID` and `HOME_PASS` with your network credentials:
+
+```cpp
+const bool USE_ACCESS_POINT = false;
+```
+
+Open the Arduino Serial Monitor at 115200 baud to find the ESP32-C3 IP address. Then open `http://<ESP32-IP>` from a device on the same network.
+
+## OLED horse animation
+
+The sketch in [OLEDHorse](./OLEDHorse/) animates 15 frames on a 128 x 64 I2C SSD1306 display.
+
+It uses the following libraries:
+
+- `Adafruit_GFX`
+- `Adafruit_SSD1306`
+- Arduino `Wire`
+- Arduino `SPI`
+
+The display address is `0x3C`, and reset is configured as GPIO 4.
+
+## Arduino IDE setup
+
+1. Install a compatible board package for your Arduino or ESP32 board.
+2. Install the OLED sketch libraries through **Sketch > Include Library > Manage Libraries**.
+3. Open the `.ino` file from its project folder.
+4. Select the board and port under **Tools**.
+5. Upload the sketch.
