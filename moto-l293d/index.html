@@ -1,0 +1,74 @@
+<!doctype html><html><head>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L293D Motor</title>
+<style>
+ body{font-family:sans-serif;background:#111;color:#eee;margin:0;padding:16px;text-align:center}
+ h1{font-size:22px;margin:4px 0 12px}
+ .card{background:#222;border-radius:14px;padding:14px;margin:12px auto;max-width:420px}
+ .row{display:flex;gap:8px;margin:8px 0}
+ button{flex:1;padding:18px 0;font-size:18px;border:0;border-radius:10px;color:#fff;touch-action:manipulation}
+ .f{background:#2a8f3c}.r{background:#c0392b}.s{background:#555}.x{background:#d68910}
+ .all{background:#900;width:100%;max-width:420px;padding:20px 0;font-size:20px}
+ input[type=range]{width:100%;height:36px}
+ #st{font-size:13px;color:#aaa;margin-top:8px}
+</style></head><body>
+<h1>L293D Motor Control</h1>
+<div class="card"><b>Drive (both motors)</b>
+ <div class="row"><button class="f" onclick="drive('f')">&#9650; Forward</button></div>
+ <div class="row">
+  <button class="s" onclick="drive('l')">&#9664; Left</button>
+  <button class="x" onclick="drive('s')">Stop</button>
+  <button class="s" onclick="drive('r')">Right &#9654;</button>
+ </div>
+ <div class="row"><button class="r" onclick="drive('b')">&#9660; Back</button></div>
+</div>
+<div id="cards"></div>
+<button class="all" onclick="cmd('a','s');cmd('b','s')">STOP ALL</button>
+<div id="st">ready</div>
+<div id="diag" style="font-size:13px;color:#aaa;margin-top:4px">-</div>
+<script>
+['a','b'].forEach(m=>{
+ document.getElementById('cards').insertAdjacentHTML('beforeend',`
+ <div class="card"><b>Motor ${m.toUpperCase()}</b> &nbsp; <span id="lbl${m}">-</span>
+  <div class="row">
+   <button class="f" onclick="cmd('${m}','f')">Forward</button>
+   <button class="r" onclick="cmd('${m}','r')">Reverse</button>
+  </div>
+  <div class="row">
+   <button class="s" onclick="cmd('${m}','s')">Stop</button>
+   <button class="x" onclick="cmd('${m}','x')">Brake</button>
+  </div>
+  Speed: <span id="v${m}">255</span>
+  <input type="range" min="0" max="255" value="255" id="sp${m}"
+   oninput="document.getElementById('v${m}').textContent=this.value"
+   onchange="cmd('${m}','',this.value)">
+ </div>`);
+});
+const names={f:'FORWARD',r:'REVERSE',s:'STOPPED',x:'BRAKE'};
+function show(j){
+ ['a','b'].forEach(m=>{
+  document.getElementById('lbl'+m).textContent=names[j[m].state]+' @ '+j[m].speed;
+  document.getElementById('sp'+m).value=j[m].speed;
+  document.getElementById('v'+m).textContent=j[m].speed;
+ });
+ diag.textContent='running '+j.up+' s | last restart: '+j.rst;
+ diag.style.color=j.rst.startsWith('BROWNOUT')?'#f66':'#aaa';
+}
+function cmd(m,d,s){
+ let q='/cmd?m='+m+(d?'&d='+d:'')+(s!==undefined?'&s='+s:'');
+ fetch(q).then(r=>r.json()).then(j=>{show(j);st.textContent='ok';})
+  .catch(()=>st.textContent='connection lost');
+}
+function drive(d){
+ fetch('/drive?d='+d).then(r=>r.json()).then(j=>{show(j);st.textContent='ok';})
+  .catch(()=>st.textContent='connection lost');
+}
+// Keep-alive: ask for status every 2 s so the link stays active
+// and you see immediately if the connection is lost.
+function poll(){
+ fetch('/status',{signal:AbortSignal.timeout(1500)}).then(r=>r.json())
+  .then(j=>{show(j);st.textContent='connected';st.style.color='#6c6';})
+  .catch(()=>{st.textContent='connection lost';st.style.color='#f66';});
+}
+poll(); setInterval(poll,2000);
+</script></body></html>

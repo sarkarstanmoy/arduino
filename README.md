@@ -73,6 +73,22 @@ const bool USE_ACCESS_POINT = false;
 
 Open the Arduino Serial Monitor at 115200 baud to find the ESP32-C3 IP address. Then open `http://<ESP32-IP>` from a device on the same network.
 
+### TinyGo version
+
+[moto-l293d/main.go](./moto-l293d/main.go) is a TinyGo port of the sketch, with the same pins, web page and endpoints. It uses [espradio](https://github.com/tinygo-org/espradio) for Wi-Fi. You need TinyGo 0.43 or newer.
+
+```sh
+cd moto-l293d
+tinygo flash -target esp32c3-supermini -size short -monitor .
+```
+
+Use `-target esp32c3-generic` for other ESP32-C3 boards. To change the Wi-Fi names or passwords without editing the code, pass them at build time, for example `-ldflags="-X main.apPass=newpass123"`. To join your home Wi-Fi, set `useAccessPoint = false` in `main.go` and pass `-X main.homeSSID=... -X main.homePass=...`.
+
+Differences from the Arduino sketch:
+
+- There is no captive-portal DNS, so open `http://192.168.4.1` yourself. Other URLs on the board's IP still redirect to the control page.
+- The access point does not change the idle timeout for connected phones. The page's 2-second status poll keeps the phone connected.
+
 ## OLED horse animation
 
 The sketch in [OLEDHorse](./OLEDHorse/) animates 15 frames on a 128 x 64 I2C SSD1306 display.
